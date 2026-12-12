@@ -1,0 +1,4 @@
+# 本地开发环境变量模板（请复制为 .dev.vars 后修改口令与密钥，勿提交真实 .dev.vars）
+ADMIN_CODE=change-me-admin-code
+USER_CODE=change-me-user-code
+AUTH_SECRET=replace-with-at-least-32-chars-random-secret

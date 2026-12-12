@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "smart-attendance-cloud",
+  "pages_build_output_dir": ".",
+  "compatibility_date": "2026-12-12",
+  "kv_namespaces": [
+    {
+      "binding": "ATTENDANCE_KV",
+      "id": "72ce4badc56940a3969499f73492b882"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  }
+}
