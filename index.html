@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企业智能考勤系统 - Pro 旗舰企业版</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+
+    <style>
+        :root {
+            --primary: #4F46E5; --primary-hover: #4338CA; --primary-light: #EEF2FF;
+            --success: #059669; --success-bg: #D1FAE5; --warning: #D97706;
+            --danger: #DC2626; --danger-bg: #FEE2E2; --half: #0EA5E9; --half-bg: #E0F2FE;
+            --text-main: #0F172A; --text-regular: #334155; --text-muted: #64748B;
+            --bg-body: #F1F5F9; --bg-surface: #FFFFFF; --bg-hover: #F8FAFC;
+            --border: #E2E8F0; --border-light: #F1F5F9; --border-heavy: #CBD5E1;
+            --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05); --shadow-md: 0 4px 10px -2px rgba(15, 23, 42, 0.07);
+            --shadow-float: 0 20px 25px -5px rgba(15, 23, 42, 0.16);
+            --radius-md: 10px; --radius-lg: 16px;
+            --w-idx: 48px; --w-name: 96px; --w-dept: 112px; --w-day: 42px; --w-stat: 62px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+        body { background: var(--bg-body); color: var(--text-main); padding: 18px; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+        ::-webkit-scrollbar { width: 8px; height: 10px; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 6px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+        .container { max-width: 1780px; margin: 0 auto; background: var(--bg-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: 22px 26px; border: 1px solid rgba(226, 232, 240, 0.8); }
+        .w-full { width: 100%; }
+        .hidden { display: none !important; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border-light); }
+        .header-brand, .header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .brand-title { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
+        .sync-status { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 20px; background: var(--bg-hover); border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 6px; transition: 0.25s; }
+        .role-badge { font-size: 12px; padding: 4px 11px; border-radius: 999px; font-weight: 700; cursor: pointer; transition: 0.2s; user-select: none; border: 1px solid transparent; }
+        .role-badge:hover { opacity: 0.88; transform: translateY(-1px); }
+        .role-admin { color: var(--primary); background: var(--primary-light); border-color: #C7D2FE; }
+        .role-user { color: #B45309; background: #FEF3C7; border-color: #FDE68A; }
+
+        .month-switcher { display: flex; align-items: center; background: var(--bg-hover); padding: 3px; border-radius: var(--radius-md); border: 1px solid var(--border); gap: 2px; }
+        .month-switcher h2 { font-size: 14px; font-weight: 700; min-width: 92px; text-align: center; }
+        .btn-icon { background: transparent; border: 1px solid transparent; padding: 5px 10px; cursor: pointer; border-radius: 6px; color: var(--text-regular); transition: 0.15s; font-weight: 700; font-size: 12px; }
+        .btn-icon:hover { background: var(--bg-surface); border-color: var(--border); color: var(--primary); }
+
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+        .kpi-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow-sm); transition: 0.2s; position: relative; overflow: hidden; }
+        .kpi-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--border-heavy); }
+        .kpi-emp::before { background: #334155; } .kpi-att::before { background: var(--primary); } .kpi-rate::before { background: var(--success); } .kpi-rst::before { background: var(--warning); }
+        .kpi-card:hover { border-color: var(--border-heavy); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+        .kpi-label { font-size: 12px; font-weight: 600; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+        .kpi-scope { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--bg-body); color: var(--text-regular); font-weight: 600; }
+        .kpi-value { font-size: 24px; font-weight: 800; line-height: 1.15; letter-spacing: -0.5px; margin-top: 4px; }
+        .kpi-icon { font-size: 22px; opacity: 0.85; }
+
+        .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+        .tabs { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+        .tab { padding: 5px 14px; background: var(--bg-body); color: var(--text-muted); border-radius: 999px; cursor: pointer; font-size: 12.5px; font-weight: 600; transition: 0.15s; border: 1px solid transparent; }
+        .tab:hover { color: var(--text-main); background: #E2E8F0; }
+        .tab.active { font-weight: 700; border-color: #C7D2FE; }
+        .search-box { position: relative; display: flex; align-items: center; min-width: 220px; }
+        .search-box input { width: 100%; padding: 7px 30px 7px 12px; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; background: var(--bg-hover); }
+        .search-box input:focus { background: var(--bg-surface); border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+        .search-clear { position: absolute; right: 8px; background: #CBD5E1; color: #fff; border: none; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; font-size: 12px; line-height: 18px; text-align: center; }
+        .search-clear:hover { background: var(--text-muted); }
+
+        .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; background: var(--bg-hover); padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border); }
+        .btn { padding: 7px 13px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-main); border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.18s; display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--shadow-sm); white-space: nowrap; }
+        .btn-outline { background: var(--bg-surface); color: var(--text-main); border-color: var(--border); }
+        .btn-primary { background: var(--text-main); color: #fff; border-color: var(--text-main); }
+        .btn-brand { color: var(--primary); border-color: #C7D2FE; background: #EEF2FF; }
+        .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+        .btn-ghost { border-color: transparent; box-shadow: none; background: transparent; }
+        .btn:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(79, 70, 229, 0.12); }
+        .btn-primary:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .btn-danger:hover { background: #B91C1C; border-color: #B91C1C; color: #fff; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .undo-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--bg-body); color: var(--text-muted); font-size: 11px; font-weight: 700; }
+        .undo-badge.active { background: var(--primary-light); color: var(--primary); }
+
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 196px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-float); padding: 6px; display: none; z-index: 600; animation: fadeIn 0.15s ease-out; }
+        .dropdown.open .dropdown-menu { display: block; }
+        .dropdown-item { width: 100%; text-align: left; background: transparent; border: none; padding: 8px 11px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--text-main); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .dropdown-item:hover { background: var(--bg-hover); color: var(--primary); }
+        .dropdown-item.danger { color: var(--danger); }
+        .dropdown-item.danger:hover { background: #FEF2F2; color: #B91C1C; }
+        .dropdown-divider { height: 1px; background: var(--border-light); margin: 5px 0; }
+        .divider { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+        input, select, textarea { padding: 8px 12px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; outline: none; transition: 0.2s; background: var(--bg-surface); color: var(--text-main); }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+        .workspace-bar, .workspace-left, .workspace-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .workspace-bar { justify-content: space-between; margin-bottom: 12px; }
+        .view-segmented { display: inline-flex; background: var(--bg-body); padding: 3px; border-radius: 9px; border: 1px solid var(--border); }
+        .seg-btn { border: none; background: transparent; padding: 6px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: 0.18s; }
+        .seg-btn.active { background: var(--bg-surface); color: var(--text-main); box-shadow: var(--shadow-sm); }
+        .workspace-title { font-size: 16px; font-weight: 800; }
+        .legend-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); background: var(--bg-hover); padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border-light); }
+        .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+        .legend-dot { width: 16px; height: 16px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+
+        .table-wrapper { overflow: auto; max-height: 64vh; border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); position: relative; background: var(--bg-surface); }
+        table { border-collapse: separate; border-spacing: 0; width: max-content; table-layout: fixed; }
+        th, td { padding: 6px 4px; text-align: center; vertical-align: middle; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); background: var(--bg-surface); transition: background 0.1s; }
+        tbody tr:hover td, td.hover-col, th.hover-col { background-color: var(--primary-light) !important; }
+        .col-idx { width: var(--w-idx); min-width: var(--w-idx); max-width: var(--w-idx); color: var(--text-muted); font-weight: 600; font-size: 12px; }
+        .col-name { width: var(--w-name); min-width: var(--w-name); max-width: var(--w-name); }
+        .col-dept { width: var(--w-dept); min-width: var(--w-dept); max-width: var(--w-dept); padding: 4px 6px; }
+        .col-day { width: var(--w-day); min-width: var(--w-day); max-width: var(--w-day); padding: 4px 0; }
+        .col-stat { width: var(--w-stat); min-width: var(--w-stat); max-width: var(--w-stat); font-weight: 700; font-size: 13px; }
+
+        thead th { background: #F8FAFC; color: var(--text-muted); font-weight: 600; font-size: 12px; }
+        thead tr:nth-child(1) th { position: sticky; top: 0; height: 34px; z-index: 40; box-shadow: 0 1px 0 var(--border); }
+        thead tr:nth-child(2) th { position: sticky; top: 34px; height: 32px; z-index: 40; border-bottom: 1px solid var(--border-heavy); }
+        thead tr:nth-child(1) th.col-idx, thead tr:nth-child(1) th.col-name, thead tr:nth-child(1) th.col-dept,
+        thead tr:nth-child(2) th.col-idx, thead tr:nth-child(2) th.col-name, thead tr:nth-child(2) th.col-dept { z-index: 50; background: #F1F5F9; }
+        thead tr:nth-child(1) th.col-idx, thead tr:nth-child(2) th.col-idx, tbody td.col-idx, tfoot td.col-idx { position: sticky; left: 0; border-left: none; }
+        thead tr:nth-child(1) th.col-name, thead tr:nth-child(2) th.col-name, tbody td.col-name, tfoot td.col-name { position: sticky; left: var(--w-idx); }
+        thead tr:nth-child(1) th.col-dept, thead tr:nth-child(2) th.col-dept, tbody td.col-dept, tfoot td.col-dept { position: sticky; left: calc(var(--w-idx) + var(--w-name)); border-right: 2px solid var(--border-heavy); }
+        tbody td.col-idx, tbody td.col-name, tbody td.col-dept { z-index: 30; }
+
+        tfoot td { position: sticky; bottom: 0; z-index: 35; background: #F8FAFC !important; border-top: 2px solid var(--border-heavy); border-bottom: none; font-size: 11px; padding: 6px 2px; line-height: 1.3; }
+        tfoot td.col-idx, tfoot td.col-name, tfoot td.col-dept { z-index: 45; background: #F1F5F9 !important; font-size: 12px; font-weight: 700; color: var(--text-regular); }
+        .table-wrapper.is-scrolled-x thead th.col-dept, .table-wrapper.is-scrolled-x tbody td.col-dept, .table-wrapper.is-scrolled-x tfoot td.col-dept { box-shadow: 6px 0 12px -4px rgba(15, 23, 42, 0.14); }
+        .foot-att { color: var(--success); font-weight: 700; display: block; }
+        .foot-rst { color: var(--text-muted); font-weight: 600; display: block; }
+        .foot-rst.high-rest { color: var(--warning); font-weight: 700; }
+
+        .bg-weekend { background: #FFFBEB !important; color: #B45309; }
+        .bg-holiday { background: var(--danger-bg) !important; color: #B91C1C; }
+        thead th.is-today { background: #EEF2FF !important; color: var(--primary) !important; box-shadow: inset 0 3px 0 var(--primary); }
+        tbody td.is-today { background-color: rgba(79, 70, 229, 0.04) !important; }
+        tfoot td.is-today { background-color: #EEF2FF !important; }
+
+        .cell-status { cursor: pointer; user-select: none; position: relative; }
+        body.readonly-mode .cell-status { cursor: default; }
+        body.readonly-mode .cell-status.has-note { cursor: pointer; }
+        .cell-disabled { background: var(--bg-hover) !important; color: var(--border-heavy) !important; cursor: not-allowed; user-select: none; font-size: 12px; }
+        .cell-badge { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1); margin: 0 auto; font-size: 12px; font-weight: 700; }
+        .badge-att { background: var(--success-bg); color: var(--success); box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.15); }
+        .badge-att svg { width: 14px; height: 14px; stroke-width: 3.5; }
+        .badge-rst { background: #FDE047; color: #000; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); }
+        .badge-hlf { background: var(--half-bg); color: var(--half); box-shadow: inset 0 0 0 1px rgba(14, 165, 233, 0.15); }
+        .badge-join { background: #EDE9FE; color: #7C3AED; box-shadow: inset 0 0 0 1px rgba(124, 58, 237, 0.2); }
+        .badge-leave { background: #FEE2E2; color: #DC2626; box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.2); }
+
+        .cell-status:hover .cell-badge { transform: scale(1.14); }
+        body.readonly-mode .cell-status:hover .cell-badge { transform: none; }
+        .cell-status:hover .badge-att { background: var(--success); color: #FFF; }
+        .cell-status:hover .badge-rst { background: #FACC15; color: #000; }
+        .cell-status:hover .badge-hlf { background: var(--half); color: #FFF; }
+        .cell-status:hover .badge-join { background: #7C3AED; color: #FFF; }
+        .cell-status:hover .badge-leave { background: #DC2626; color: #FFF; }
+        .cell-status.drag-selected .cell-badge { background: var(--primary-light); color: var(--primary); box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--primary); transform: scale(0.9); }
+        .has-note::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; background: var(--warning); border-radius: 50%; z-index: 5; }
+
+        .input-seamless { width: 100%; border: 1px solid transparent; background: transparent; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-main); padding: 4px 6px; outline: none; border-radius: 6px; transition: 0.15s; }
+        .name-input:hover:not(:disabled) { border-color: var(--border); background: var(--bg-hover); }
+        .input-seamless:focus { background: #FFF !important; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15); }
+        .dept-pill-select { border-radius: 999px; padding: 3px 8px; font-size: 12px; cursor: pointer; appearance: none; -webkit-appearance: none; text-align-last: center; }
+
+        .summary-panel { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-sm); background: var(--bg-surface); }
+        .summary-table-scroll { max-height: 64vh; overflow: auto; }
+        .basic-table { width: 100%; text-align: left; border-collapse: collapse; table-layout: auto; }
+        .basic-table th, .basic-table td { padding: 11px 16px; border-bottom: 1px solid var(--border); border-right: none; text-align: left; font-size: 13px; }
+        .basic-table th { background: #F8FAFC; color: var(--text-muted); font-weight: 700; position: sticky; top: 0; z-index: 10; box-shadow: 0 1px 0 var(--border); font-size: 12px; }
+        .basic-table tr:hover td { background: var(--bg-hover) !important; }
+        .rate-bar-wrap { display: flex; align-items: center; gap: 8px; }
+        .rate-bar { width: 84px; height: 7px; border-radius: 999px; background: var(--bg-body); overflow: hidden; }
+        .rate-bar-fill { height: 100%; background: var(--success); border-radius: 999px; }
+
+        #quickActionBar { position: fixed; background: #1E293B; padding: 6px 8px; border-radius: 10px; box-shadow: var(--shadow-float); display: none; gap: 6px; z-index: 9999; transform: translate(-50%, -10px); border: 1px solid rgba(255,255,255,0.12); align-items: center; }
+        #quickActionBar button { background: transparent; border: none; color: #FFF; padding: 5px 11px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+        #quickActionBar button:hover { background: rgba(255,255,255,0.16); }
+
+        #contextMenu { position: fixed; background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--border); box-shadow: var(--shadow-float); border-radius: 10px; padding: 6px; min-width: 175px; display: none; z-index: 100000; }
+        #contextMenu .ctx-item { padding: 8px 12px; font-size: 13px; font-weight: 500; cursor: pointer; border-radius: 6px; display: flex; align-items: center; gap: 8px; }
+        #contextMenu .ctx-item:hover { background: var(--bg-hover); color: var(--primary); font-weight: 600; }
+        #contextMenu .ctx-sep { height: 1px; background: var(--border-light); margin: 4px 0; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 10000; padding: 16px; }
+        .modal { background: var(--bg-surface); padding: 26px 28px; border-radius: 16px; width: 100%; max-width: 440px; box-shadow: var(--shadow-float); border: 1px solid var(--border); animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .modal h3 { margin-bottom: 18px; font-size: 17px; font-weight: 800; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--text-regular); }
+        .form-group input, .form-group select { width: 100%; }
+        .modal-desc { font-size: 13.5px; color: var(--text-regular); line-height: 1.6; white-space: pre-line; }
+        .preview-list { margin-top: 12px; max-height: 170px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: var(--bg-hover); font-size: 12.5px; }
+        .preview-list li { list-style: none; padding: 5px 0; border-bottom: 1px dashed var(--border); display: flex; justify-content: space-between; }
+        .preview-list li:last-child { border-bottom: none; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+
+        .toast { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: var(--text-main); color: #fff; padding: 11px 22px; border-radius: 999px; font-size: 13.5px; font-weight: 600; z-index: 100001; transition: top 0.35s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: var(--shadow-float); }
+        .toast.show { top: 26px; }
+
+        @media (max-width: 1024px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 768px) {
+            :root { --w-idx: 38px; --w-name: 80px; --w-dept: 90px; --w-day: 36px; --w-stat: 52px; }
+            body { padding: 8px; }
+            .container { padding: 14px 12px; border-radius: 12px; }
+            .brand-title { font-size: 17px; }
+            .kpi-grid { gap: 10px; } .kpi-card { padding: 10px 12px; } .kpi-value { font-size: 20px; }
+            .search-box { width: 100%; } .legend-strip { display: none; }
+            .table-wrapper, .summary-table-scroll { max-height: 60vh; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="header-brand">
+            <div class="brand-title">🏢 智能考勤系统 Pro</div>
+            <span id="roleBadge" class="role-badge role-admin" data-action="toggleRole" title="点击切换身份（管理员 ⇄ 只读用户）">⚡ 管理员模式</span>
+            <div id="syncStatus" class="sync-status" style="color: var(--success);">🟡 正在初始化云端...</div>
+        </div>
+        <div class="header-controls">
+            <div class="month-switcher">
+                <button class="btn-icon" data-action="prevMonth" title="上个月">◀</button>
+                <h2 id="currentMonthDisplay">--年--月</h2>
+                <button class="btn-icon" data-action="nextMonth" title="下个月">▶</button>
+                <input type="month" id="monthPicker" style="border:none; padding:0; height:0; width:0; visibility:hidden; position:absolute;">
+                <button class="btn-icon" data-action="openMonthPicker" title="选择月份">📅</button>
+                <button class="btn-icon" data-action="goToCurrentMonth" title="回到本月">本月</button>
+            </div>
+            <button class="btn btn-outline btn-sm" data-action="logout" title="退出当前登录">退出</button>
+        </div>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card kpi-emp">
+            <div>
+                <div class="kpi-label">在职人数 <span class="kpi-scope" id="kpiScopeLabel">全局</span></div>
+                <div class="kpi-value" id="sumTotalEmp">0</div>
+            </div>
+            <div class="kpi-icon">👥</div>
+        </div>
+        <div class="kpi-card kpi-att">
+            <div>
+                <div class="kpi-label">累计出勤(天)</div>
+                <div class="kpi-value" id="sumTotalAttend" style="color: var(--primary);">0</div>
+            </div>
+            <div class="kpi-icon">📅</div>
+        </div>
+        <div class="kpi-card kpi-rate">
+            <div>
+                <div class="kpi-label">实际出勤率</div>
+                <div class="kpi-value" id="sumAttendRate" style="color: var(--success);">0%</div>
+            </div>
+            <div class="kpi-icon">📈</div>
+        </div>
+        <div class="kpi-card kpi-rst">
+            <div>
+                <div class="kpi-label">累计休息(天)</div>
+                <div class="kpi-value" id="sumTotalRest" style="color: var(--warning);">0</div>
+            </div>
+            <div class="kpi-icon">☕</div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        <div class="tabs" id="deptTabs"></div>
+        <div class="search-box">
+            <input type="text" id="empSearchInput" placeholder="🔍 搜索员工姓名..." autocomplete="off">
+            <button type="button" id="clearSearchBtn" class="search-clear hidden" data-action="clearSearch" title="清除搜索">×</button>
+        </div>
+    </div>
+
+    <div class="toolbar admin-only">
+        <button class="btn btn-primary" data-action="openEmpModal">＋ 添加员工</button>
+        <button class="btn btn-brand" data-action="openSmartScheduleModal">✨ 智能排班</button>
+        <button class="btn btn-outline" data-action="undo" title="撤销 (Ctrl+Z)">
+            ↩️ 撤销 <span class="undo-badge" id="undoBadge">0</span>
+        </button>
+        <div class="divider"></div>
+        <div class="dropdown" id="quickBatchDropdown">
+            <button class="btn btn-outline" data-action="toggleDropdown" data-target="quickBatchDropdown">⚡ 快捷排班 ▾</button>
+            <div class="dropdown-menu">
+                <button class="dropdown-item" data-action="batchSetAttend">✅ 设当前列表全出勤</button>
+                <button class="dropdown-item" data-action="batchSetWorkdays">💼 仅工作日出勤</button>
+            </div>
+        </div>
+        <div class="dropdown" id="manageDropdown">
+            <button class="btn btn-outline" data-action="toggleDropdown" data-target="manageDropdown">⚙️ 管理与数据 ▾</button>
+            <div class="dropdown-menu">
+                <button class="dropdown-item" data-action="openDeptModal">🏢 部门配置库</button>
+                <button class="dropdown-item" data-action="backupData">💾 本地 JSON 备份</button>
+                <button class="dropdown-item" data-action="triggerRestore">📂 从备份文件恢复</button>
+                <div class="dropdown-divider"></div>
+                <button class="dropdown-item danger" data-action="cleanResigned">🗑️ 清理历史离职员工</button>
+            </div>
+        </div>
+        <input type="file" id="restoreFile" accept=".json" style="display:none">
+    </div>
+
+    <div class="workspace-bar">
+        <div class="workspace-left">
+            <div class="view-segmented">
+                <button class="seg-btn active" data-action="switchView" data-view="schedule">📅 排班明细</button>
+                <button class="seg-btn" data-action="switchView" data-view="summary">📊 考勤汇总</button>
+            </div>
+            <h3 class="workspace-title" id="mainTableTitle">--年--月 排班明细</h3>
+        </div>
+        <div class="workspace-right">
+            <div class="legend-strip">
+                <span class="legend-item"><span class="legend-dot badge-att">✓</span> 出勤</span>
+                <span class="legend-item"><span class="legend-dot badge-rst">休</span> 休息</span>
+                <span class="legend-item"><span class="legend-dot badge-hlf">半</span> 0.5天</span>
+                <span class="legend-item"><span class="legend-dot badge-join">入</span> 入职</span>
+                <span class="legend-item"><span class="legend-dot badge-leave">离</span> 离职</span>
+                <span class="legend-item"><span style="width:7px;height:7px;border-radius:50%;background:var(--warning);display:inline-block;"></span> 备注</span>
+            </div>
+            <button class="btn btn-outline btn-sm" data-action="exportExcel">📥 导出明细</button>
+            <button class="btn btn-outline btn-sm" data-action="exportSummaryExcel">📊 导出汇总</button>
+        </div>
+    </div>
+
+    <div id="scheduleView">
+        <div class="table-wrapper" id="tableWrapper">
+            <table id="mainTable">
+                <thead id="mainThead"></thead>
+                <tbody id="mainTbody"></tbody>
+                <tfoot id="mainTfoot"></tfoot>
+            </table>
+        </div>
+    </div>
+
+    <div id="summaryView" class="summary-panel hidden">
+        <div class="summary-table-scroll">
+            <table class="basic-table">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">序号</th>
+                        <th>员工姓名</th>
+                        <th>所属部门</th>
+                        <th>入/离职周期</th>
+                        <th>出勤(天)</th>
+                        <th>休息(天)</th>
+                        <th>半天(次)</th>
+                        <th>个人出勤率</th>
+                    </tr>
+                </thead>
+                <tbody id="summaryTbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="quickActionBar">
+    <button style="color: #6EE7B7;" data-action="quickSetAttend">✅ 出勤</button>
+    <button style="color: #38BDF8;" data-action="quickSetHalf">🌗 半天</button>
+    <button style="color: #FACC15;" data-action="quickSetRest">😴 休息</button>
+    <div style="width: 1px; height: 16px; background: rgba(255,255,255,0.2); margin: 0 2px;"></div>
+    <button style="color: #F87171;" data-action="quickCancel">❌ 取消</button>
+</div>
+
+<div id="contextMenu">
+    <div class="ctx-item" data-action="ctxSetAttend">✅ 设为出勤</div>
+    <div class="ctx-item" data-action="ctxSetRest">😴 设为休息</div>
+    <div class="ctx-item" data-action="ctxSetHalf">🌗 设为休息半天 (0.5)</div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item" data-action="ctxAddNote">📝 单日备注说明</div>
+    <div class="ctx-item" data-action="ctxClearNote">🧹 清除单日备注</div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item" style="color: #7C3AED;" data-action="ctxSetJoin">🟣 设为入职日 (并标为'入')</div>
+    <div class="ctx-item" style="color: var(--danger);" data-action="ctxSetLeave">🔴 设为离职日 (并标为'离')</div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item" data-action="ctxBatchAttend">✅ 设该员工全月出勤</div>
+    <div class="ctx-item" data-action="ctxBatchRest">😴 设该员工全月休息</div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item" data-action="ctxMoveUp">⬆️ 组内上移一名</div>
+    <div class="ctx-item" data-action="ctxMoveDown">⬇️ 组内下移一名</div>
+    <div class="ctx-item" style="color: var(--primary);" data-action="ctxEditEmp">⚙️ 调整员工资料</div>
+</div>
+
+<div class="modal-overlay" id="empModal">
+    <div class="modal">
+        <h3 id="empModalTitle">员工资料配置</h3>
+        <input type="hidden" id="empId">
+        <div class="form-group"><label>真实姓名</label><input type="text" id="empName" placeholder="例如：张三" autocomplete="off"></div>
+        <div class="form-group"><label>所属部门</label><select id="empDept"></select></div>
+        <div style="display:flex; gap:12px;">
+            <div class="form-group" style="flex:1;"><label>入职日期</label><input type="date" id="empJoinDate"></div>
+            <div class="form-group" style="flex:1;"><label>离职日期</label><input type="date" id="empLeaveDate"></div>
+        </div>
+        <div class="modal-footer" style="justify-content: space-between;">
+            <button class="btn btn-outline btn-ghost" style="color: var(--danger);" id="empDeleteBtn" data-action="deleteEmp">彻底删除该员工</button>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-outline" data-close-modal="empModal">取消</button>
+                <button class="btn btn-primary" data-action="saveEmp">确认保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="deptModal">
+    <div class="modal">
+        <h3>部门配置库</h3>
+        <div class="form-group" style="display: flex; gap: 8px;">
+            <input type="text" id="newDeptName" placeholder="输入新部门" autocomplete="off">
+            <button class="btn btn-primary" data-action="addDept">新增</button>
+        </div>
+        <div id="deptList" style="max-height: 220px; overflow-y: auto; margin-top: 12px; border-top: 1px solid var(--border);"></div>
+        <div class="modal-footer">
+            <button class="btn btn-primary w-full" data-close-modal="deptModal">完成</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="deptRenameModal">
+    <div class="modal">
+        <h3>✏️ 重命名部门</h3>
+        <form onsubmit="event.preventDefault(); app.submitDeptRename();">
+            <input type="hidden" id="renameDeptOld">
+            <div class="form-group">
+                <label>部门新名称</label>
+                <input type="text" id="renameDeptNew" placeholder="输入新的部门名称" autocomplete="off" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="deptRenameModal">取消</button>
+                <button type="submit" class="btn btn-primary">确认修改</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="smartScheduleModal">
+    <div class="modal">
+        <h3>✨ 智能排班配置</h3>
+        <form onsubmit="event.preventDefault(); app.submitSmartSchedule();">
+            <p class="modal-desc" id="smartScheduleScopeDesc"></p>
+            <div class="form-group" style="margin-top: 14px;">
+                <label>每人每月安排休息天数（不含法定节假日与受保护的入/离职日）</label>
+                <input type="number" id="smartRestDays" min="0" max="15" value="2" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="smartScheduleModal">取消</button>
+                <button type="submit" class="btn btn-primary">开始排班</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="noteModal">
+    <div class="modal">
+        <h3>考勤备注</h3>
+        <div class="form-group"><textarea id="noteText" rows="4" class="w-full" placeholder="填写说明..."></textarea></div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" data-close-modal="noteModal">关闭</button>
+            <button class="btn btn-primary admin-only" data-action="saveNote">保存</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="adminAuthModal">
+    <div class="modal">
+        <h3>🔐 切换管理员模式</h3>
+        <form onsubmit="event.preventDefault(); app.submitAdminSwitch();">
+            <div class="form-group">
+                <label>管理员口令</label>
+                <input type="password" id="adminAuthCode" placeholder="请输入管理员口令" autocomplete="off" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="adminAuthModal">取消</button>
+                <button type="submit" class="btn btn-primary">验证并切换</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="confirmModal">
+    <div class="modal">
+        <h3 id="confirmTitle">确认操作</h3>
+        <p class="modal-desc" id="confirmMessage"></p>
+        <ul class="preview-list hidden" id="confirmPreview"></ul>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" id="confirmCancelBtn">取消</button>
+            <button type="button" class="btn btn-primary" id="confirmOkBtn">确认</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STATUS_MAP = {
+    '出勤': { icon: `<div class="cell-badge badge-att"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>`, att: 1, rst: 0, text: '√' },
+    '休息': { icon: `<div class="cell-badge badge-rst">休</div>`, att: 0, rst: 1, text: '休' },
+    '半天': { icon: `<div class="cell-badge badge-hlf">半</div>`, att: 0.5, rst: 0.5, text: '0.5' },
+    '入':   { icon: `<div class="cell-badge badge-join">入</div>`, att: 1, rst: 0, text: '入' },
+    '离':   { icon: `<div class="cell-badge badge-leave">离</div>`, att: 0, rst: 0, text: '离' } 
+};
+
+const DEPT_COLORS = [
+    { bg: '#EFF6FF', text: '#1D4ED8' }, 
+    { bg: '#F0FDF4', text: '#15803D' }, 
+    { bg: '#FFFBEB', text: '#B45309' }, 
+    { bg: '#FEF2F2', text: '#B91C1C' }, 
+    { bg: '#F5F3FF', text: '#6D28D9' }, 
+    { bg: '#ECFEFF', text: '#0E7490' }, 
+    { bg: '#FDF4FF', text: '#A21CAF' }, 
+    { bg: '#FFF7ED', text: '#C2410C' }, 
+    { bg: '#F0FDFA', text: '#0F766E' }, 
+    { bg: '#F8FAFC', text: '#334155' }  
+];
+
+const $id = (id) => document.getElementById(id);
+const READONLY_ACTIONS = new Set([
+    'toggleRole', 'logout', 'prevMonth', 'nextMonth', 'openMonthPicker',
+    'goToCurrentMonth', 'filterDept', 'switchView', 'clearSearch',
+    'exportExcel', 'exportSummaryExcel', 'toggleDropdown'
+]);
+const escapeHTML = (str) => !str ? '' : String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+
+class AttendanceApp {
+    constructor() {
+        this.CONFIG = {
+            BACKUP_KEY_PREFIX: 'attendance_v12_backup_',
+            HOLIDAYS: new Set(['2026-01-01', '2026-02-15', '2026-02-16', '2026-02-17', '2026-04-04', '2026-05-01', '2026-06-19', '2026-10-01'])
+        };
+        this.API_URL = '/api';
+        this.isReadOnly = this.getCookie('user_role') !== 'admin';
+        this.state = { yearMonth: '', currentFilterDept: '全部', departments: ['默认部门'], employees: [], records: {}, cachedDays: [] };
+        this.cloudVersion = null;
+        this.isSaving = false;
+        this.saveQueued = false;
+        this.activeSavePromise = null;
+        this.hasPendingSave = false;
+        this.loadSeq = 0;
+        this.historyStack = [];
+        this.hoveredDateStr = null;
+        this.hasUnexportedChanges = false;
+        this.isComposing = false;
+        this.pendingNameEdit = null;
+        this.confirmResolver = null;
+        this.ui = { activeView: 'schedule', searchQuery: '' };
+        this.DOM = {};
+        this.ctxTarget = { empId: null, dateStr: null, cellElem: null };
+        this.dragState = { isDragging: false, selectedCells: new Set() };
+        this.debouncedSaveAndRender = this.debounce(() => { this._saveData(); this.recalcGlobalStats(); }, 400);
+    }
+
+    formatDate(d = new Date(), mode = 'iso') {
+        const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
+        if (mode === 'month') return `${y}-${m}`;
+        if (mode === 'zh') return `${y}年${m}月${day}日`;
+        return `${y}-${m}-${day}`;
+    }
+
+    toggleModal(id, show = false) {
+        const el = $id(id);
+        if (el) el.style.display = show ? 'flex' : 'none';
+    }
+
+    async requestJSON(url, options = {}) {
+        const res = await fetch(url, options);
+        if (res.status === 401) {
+            this.updateSyncStatus('🔴 登录状态已失效', 'var(--danger)');
+            this.showToast('⚠️ 登录已过期，正在跳转到登录页...', 'warning');
+            setTimeout(() => location.reload(), 800);
+            return { ok: false, status: 401, data: null };
+        }
+        const data = await res.json().catch(() => null);
+        return { ok: res.ok, status: res.status, data };
+    }
+
+    async goToCurrentMonth() {
+        const cur = this.formatDate(new Date(), 'month');
+        if (this.state.yearMonth === cur) return this.showToast('当前已是本月');
+        await this.switchToMonth(cur);
+    }
+
+    toggleDropdown(e, el) {
+        e.stopPropagation();
+        const target = $id(el.dataset.target);
+        if (!target) return;
+        const willOpen = !target.classList.contains('open');
+        this.closeDropdowns();
+        if (willOpen) target.classList.add('open');
+    }
+
+    closeDropdowns() { document.querySelectorAll('.dropdown.open').forEach(el => el.classList.remove('open')); }
+
+    switchView(e, el) {
+        const view = el.dataset.view;
+        if (!view || this.ui.activeView === view) return;
+        this.ui.activeView = view;
+        document.querySelectorAll('.seg-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
+        this.DOM.scheduleView.classList.toggle('hidden', view !== 'schedule');
+        this.DOM.summaryView.classList.toggle('hidden', view !== 'summary');
+        this.updateTitleDisplay();
+    }
+
+    clearSearch() {
+        this.ui.searchQuery = '';
+        if (this.DOM.empSearchInput) this.DOM.empSearchInput.value = '';
+        if (this.DOM.clearSearchBtn) this.DOM.clearSearchBtn.classList.add('hidden');
+        this.renderAll();
+    }
+
+    updateUndoBadge() {
+        if (!this.DOM.undoBadge) return;
+        const count = this.historyStack.length;
+        this.DOM.undoBadge.textContent = String(count);
+        this.DOM.undoBadge.classList.toggle('active', count > 0);
+    }
+
+    showConfirmDialog({ title = '确认操作', message = '', previewItems = [], confirmText = '确认', danger = false }) {
+        return new Promise((resolve) => {
+            if (this.confirmResolver) { this.confirmResolver(false); this.confirmResolver = null; }
+            this.confirmResolver = resolve;
+            $id('confirmTitle').textContent = title;
+            $id('confirmMessage').textContent = message;
+            const listEl = $id('confirmPreview');
+            if (previewItems?.length) {
+                listEl.innerHTML = previewItems.map(item => `<li><span>${escapeHTML(item.label)}</span><span style="color:var(--text-muted);">${escapeHTML(item.meta || '')}</span></li>`).join('');
+                listEl.classList.remove('hidden');
+            } else {
+                listEl.innerHTML = '';
+                listEl.classList.add('hidden');
+            }
+            const okBtn = $id('confirmOkBtn');
+            okBtn.textContent = confirmText;
+            okBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+            this.toggleModal('confirmModal', true);
+        });
+    }
+
+    resolveConfirm(result) {
+        this.toggleModal('confirmModal', false);
+        if (this.confirmResolver) {
+            const fn = this.confirmResolver;
+            this.confirmResolver = null;
+            fn(result);
+        }
+    }
+
+    generateId() {
+        return window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    getBackupKey(yearMonth = this.state.yearMonth) { return `${this.CONFIG.BACKUP_KEY_PREFIX}${yearMonth}`; }
+
+    scheduleSave() {
+        if (this.isReadOnly) return;
+        this.hasPendingSave = true;
+        this.debouncedSaveAndRender();
+    }
+
+    async toggleRole() {
+        const currentRole = this.getCookie('user_role') === 'admin' ? 'admin' : 'user';
+        if (currentRole === 'admin') {
+            try {
+                const { ok } = await this.requestJSON('/api/auth/switch', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ targetRole: 'user' })
+                });
+                if (ok) location.reload();
+                else this.showToast('❌ 切换失败，请重试', 'danger');
+            } catch {
+                this.showToast('❌ 网络异常，无法切换身份', 'danger');
+            }
+        } else {
+            const input = $id('adminAuthCode');
+            input.value = '';
+            this.toggleModal('adminAuthModal', true);
+            setTimeout(() => input.focus(), 50);
+        }
+    }
+
+    async submitAdminSwitch() {
+        const code = $id('adminAuthCode').value;
+        if (!code) return;
+        try {
+            const { ok, data } = await this.requestJSON('/api/auth/switch', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ targetRole: 'admin', code })
+            });
+            if (ok) {
+                this.toggleModal('adminAuthModal', false);
+                this.showToast('✅ 验证成功，正在切换至管理员模式');
+                setTimeout(() => location.reload(), 300);
+            } else {
+                this.showToast(`❌ ${data?.message || '口令错误，验证失败'}`, 'danger');
+            }
+        } catch {
+            this.showToast('❌ 网络异常，验证失败', 'danger');
+        }
+    }
+
+    async logout() {
+        if (this.hasPendingSave && !this.isReadOnly) await this.flushPendingSave();
+        try { await fetch('/logout', { method: 'POST' }); } finally { location.reload(); }
+    }
+
+    openMonthPicker() {
+        const picker = this.DOM.monthPicker;
+        if (!picker) return;
+        picker.value = this.state.yearMonth;
+        if (typeof picker.showPicker === 'function') { try { picker.showPicker(); return; } catch (_) {} }
+        picker.click();
+    }
+
+    getCookie(name) {
+        const parts = `; ${document.cookie}`.split(`; ${name}=`);
+        return parts.length === 2 ? parts.pop().split(';').shift() : null;
+    }
+
+    async init() {
+        this.applyRoleUI();
+        this.cacheDOM();
+        this.initDate();
+        await this.loadData();
+        this.performDataHealthCheck();
+        this.bindEvents();
+        this.renderAll();
+    }
+
+    applyRoleUI() {
+        if (!this.isReadOnly) return;
+        document.body.classList.add('readonly-mode');
+        document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+        const roleBadge = $id('roleBadge');
+        if (roleBadge) {
+            roleBadge.innerText = '👀 只读视图 (点击登录管理员)';
+            roleBadge.className = 'role-badge role-user';
+        }
+    }
+
+    cacheDOM() {
+        [
+            'currentMonthDisplay', 'monthPicker', 'deptTabs', 'sumTotalEmp', 'sumTotalAttend', 'sumAttendRate',
+            'sumTotalRest', 'kpiScopeLabel', 'empSearchInput', 'clearSearchBtn', 'undoBadge', 'tableWrapper',
+            'mainThead', 'mainTbody', 'mainTfoot', 'summaryTbody', 'scheduleView', 'summaryView',
+            'quickActionBar', 'contextMenu', 'mainTableTitle', 'syncStatus'
+        ].forEach(id => this.DOM[id] = $id(id));
+    }
+
+    updateSyncStatus(text, color = 'var(--success)') {
+        if (this.DOM.syncStatus) {
+            this.DOM.syncStatus.innerText = text;
+            this.DOM.syncStatus.style.color = color;
+        }
+    }
+
+    getDeptColorStyle(deptName) {
+        const idx = this.state.departments.indexOf(deptName);
+        const c = idx >= 0 ? DEPT_COLORS[idx % DEPT_COLORS.length] : DEPT_COLORS[DEPT_COLORS.length - 1];
+        return `background-color:${c.bg}; color:${c.text}; font-weight:600;`;
+    }
+
+    deptOptionsHTML(selectedDept) {
+        return this.state.departments.map(d => `<option value="${escapeHTML(d)}"${d === selectedDept ? ' selected' : ''}>${escapeHTML(d)}</option>`).join('');
+    }
+
+    saveHistory() {
+        if (this.isReadOnly) return;
+        this.historyStack.push(JSON.stringify(this.state));
+        if (this.historyStack.length > 30) this.historyStack.shift();
+        this.hasUnexportedChanges = true;
+        this.updateUndoBadge();
+    }
+
+    undo() {
+        if (this.isReadOnly) return;
+        if (this.historyStack.length === 0) return this.showToast('没有可撤销的操作', 'warning');
+        this.state = JSON.parse(this.historyStack.pop());
+        this.updateUndoBadge();
+        this.updateDate(); this.renderAll(); this.scheduleSave();
+        this.showToast('↩️ 撤销成功');
+    }
+
+    performDataHealthCheck() {
+        const validEmpIds = new Set(this.state.employees.map(e => e.id));
+        let changed = false;
+        Object.keys(this.state.records).forEach(key => {
+            const empId = key.substring(0, key.indexOf('_'));
+            if (!validEmpIds.has(empId)) { delete this.state.records[key]; changed = true; }
+            else {
+                const rec = this.state.records[key];
+                if (!rec || typeof rec !== 'object' || !STATUS_MAP[rec.status]) {
+                    this.state.records[key] = { status: '出勤', note: rec?.note || '' };
+                    changed = true;
+                }
+            }
+        });
+        if (changed && !this.isReadOnly) this.scheduleSave();
+    }
+
+    isDateValidForEmp(emp, dateStr) {
+        return !(emp.joinDate && dateStr < emp.joinDate) && !(emp.leaveDate && dateStr > emp.leaveDate);
+    }
+
+    bindEvents() {
+        document.addEventListener('click', (e) => {
+            const closeBtn = e.target.closest('[data-close-modal]');
+            if (closeBtn) { this.toggleModal(closeBtn.dataset.closeModal, false); return; }
+
+            const act = e.target.closest('[data-action]');
+            if (act && typeof this[act.dataset.action] === 'function') {
+                const actionName = act.dataset.action;
+                if (!this.isReadOnly || READONLY_ACTIONS.has(actionName)) {
+                    this[actionName](e, act);
+                }
+                if (act.classList.contains('dropdown-item')) this.closeDropdowns();
+            } else if (!e.target.closest('.dropdown')) {
+                this.closeDropdowns();
+            }
+            if (!e.target.closest('#contextMenu') && !e.target.closest('.cell-status')) this.closeContextMenu();
+            if (!e.target.closest('#quickActionBar') && !e.target.closest('.cell-status')) this.hideQuickAction();
+            if (e.target.classList.contains('modal-overlay')) {
+                if (e.target.id === 'confirmModal') this.resolveConfirm(false);
+                else e.target.style.display = 'none';
+            }
+        });
+
+        $id('confirmOkBtn').addEventListener('click', () => this.resolveConfirm(true));
+        $id('confirmCancelBtn').addEventListener('click', () => this.resolveConfirm(false));
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                this.closeDropdowns(); this.closeContextMenu(); this.hideQuickAction();
+                document.querySelectorAll('.modal-overlay').forEach(m => {
+                    if (m.style.display === 'flex') m.id === 'confirmModal' ? this.resolveConfirm(false) : (m.style.display = 'none');
+                });
+                return;
+            }
+            if (!this.isReadOnly && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                const tag = document.activeElement?.tagName;
+                if (tag !== 'INPUT' && tag !== 'TEXTAREA') { e.preventDefault(); this.undo(); }
+            }
+        });
+
+        this.DOM.empSearchInput?.addEventListener('input', (e) => {
+            this.ui.searchQuery = e.target.value.trim();
+            this.DOM.clearSearchBtn.classList.toggle('hidden', !this.ui.searchQuery);
+            this.renderAll();
+        });
+        this.DOM.tableWrapper?.addEventListener('scroll', () => {
+            this.DOM.tableWrapper.classList.toggle('is-scrolled-x', this.DOM.tableWrapper.scrollLeft > 2);
+        });
+
+        if (!this.isReadOnly) {
+            this.DOM.mainTbody.addEventListener('mousedown', this.onDragStart.bind(this));
+            this.DOM.mainTbody.addEventListener('contextmenu', this.onContextMenu.bind(this));
+            this.DOM.mainTbody.addEventListener('compositionstart', () => { this.isComposing = true; });
+            this.DOM.mainTbody.addEventListener('compositionend', (e) => { this.isComposing = false; this.handleInputChanges(e); });
+            this.DOM.mainTbody.addEventListener('focusin', (e) => {
+                if (e.target.classList.contains('name-input')) {
+                    const emp = this.state.employees.find(x => x.id === e.target.dataset.empId);
+                    this.pendingNameEdit = emp ? { empId: emp.id, originalName: emp.name, savedHistory: false } : null;
+                }
+            });
+            this.DOM.mainTbody.addEventListener('input', this.handleInputChanges.bind(this));
+            this.DOM.mainTbody.addEventListener('change', this.handleSelectChanges.bind(this));
+        } else {
+            this.DOM.mainTbody.addEventListener('click', (e) => {
+                const cell = e.target.closest('.cell-status.has-note');
+                if (cell) this.openReadOnlyNote(cell.dataset.empId, cell.dataset.date);
+            });
+        }
+
+        window.addEventListener('beforeunload', (e) => { if (this.hasUnexportedChanges) { e.preventDefault(); e.returnValue = '有未导出的更改！'; } });
+        this.DOM.mainTbody.addEventListener('mouseover', (e) => {
+            if (this.dragState.isDragging && !this.isReadOnly) {
+                const cell = e.target.closest('.cell-status');
+                if (cell) this.selectDragCell(cell);
+            }
+            const date = e.target.closest('td.col-day')?.dataset.date;
+            if (date) {
+                if (this.hoveredDateStr !== date) {
+                    this.clearColumnHighlight();
+                    this.hoveredDateStr = date;
+                    this.DOM.mainTbody.querySelectorAll(`td[data-date="${date}"]`).forEach(td => td.classList.add('hover-col'));
+                    this.DOM.mainThead.querySelectorAll(`th[data-date="${date}"]`).forEach(th => th.classList.add('hover-col'));
+                }
+            } else this.clearColumnHighlight();
+        });
+        this.DOM.mainTbody.addEventListener('mouseleave', () => this.clearColumnHighlight());
+        document.addEventListener('mouseup', this.onDragEnd.bind(this));
+        document.addEventListener('mouseleave', this.onDragEnd.bind(this));
+        window.addEventListener('blur', this.onDragEnd.bind(this));
+        this.DOM.monthPicker.addEventListener('change', (e) => this.switchToMonth(e.target.value));
+        $id('restoreFile').addEventListener('change', this.restoreData.bind(this));
+        window.addEventListener('online', () => { this.showToast('🌐 网络已恢复，正在同步数据...'); this._saveData(); });
+        window.addEventListener('offline', () => { this.updateSyncStatus('🔴 离线模式', 'var(--danger)'); this.showToast('⚠️ 网络已断开，修改将暂存本地', 'warning'); });
+    }
+
+    clearColumnHighlight() {
+        if (this.hoveredDateStr) {
+            this.DOM.mainTbody.querySelectorAll(`td[data-date="${this.hoveredDateStr}"]`).forEach(td => td.classList.remove('hover-col'));
+            this.DOM.mainThead.querySelectorAll(`th[data-date="${this.hoveredDateStr}"]`).forEach(th => th.classList.remove('hover-col'));
+            this.hoveredDateStr = null;
+        }
+    }
+
+    closeContextMenu() { this.DOM.contextMenu.style.display = 'none'; }
+
+    onDragStart(e) {
+        if (this.isReadOnly || e.button !== 0) return; 
+        const cell = e.target.closest('.cell-status');
+        if (!cell) { this.hideQuickAction(); return; }
+        this.dragState.isDragging = true; this.clearDragSelection(); this.hideQuickAction(); this.selectDragCell(cell);
+    }
+
+    onDragEnd(e) {
+        if (!this.dragState.isDragging || this.isReadOnly) return;
+        this.dragState.isDragging = false;
+        if (this.dragState.selectedCells.size > 1) {
+            const bar = this.DOM.quickActionBar;
+            bar.style.display = 'flex';
+            const barWidth = bar.offsetWidth || 240;
+            const barHeight = bar.offsetHeight || 36;
+            const minX = barWidth / 2 + 12;
+            const maxX = Math.max(minX, window.innerWidth - barWidth / 2 - 12);
+            const left = Math.min(Math.max(e.clientX, minX), maxX);
+            const top = Math.min(Math.max(e.clientY - 20, 12), Math.max(12, window.innerHeight - barHeight - 12));
+            bar.style.left = `${left}px`;
+            bar.style.top = `${top}px`;
+        } else if (this.dragState.selectedCells.size === 1) {
+            this.toggleSingleCell([...this.dragState.selectedCells][0]);
+            this.clearDragSelection();
+        }
+    }
+
+    selectDragCell(cell) { if (!this.dragState.selectedCells.has(cell)) { this.dragState.selectedCells.add(cell); cell.classList.add('drag-selected'); } }
+    clearDragSelection() { this.dragState.selectedCells.forEach(cell => cell.classList.remove('drag-selected')); this.dragState.selectedCells.clear(); }
+    hideQuickAction() { this.DOM.quickActionBar.style.display = 'none'; if (!this.dragState.isDragging) this.clearDragSelection(); }
+
+    quickSetAttend() { this.applyDragBatch('出勤'); }
+    quickSetRest() { this.applyDragBatch('休息'); }
+    quickSetHalf() { this.applyDragBatch('半天'); }
+    quickCancel() { this.hideQuickAction(); }
+    
+    applyDragBatch(status) {
+        if (this.isReadOnly) return;
+        this.saveHistory();
+        const targetState = STATUS_MAP[status];
+        let skipped = 0; const affectedRows = new Map(); 
+        this.dragState.selectedCells.forEach(cell => {
+            const { empId, date } = cell.dataset; const rec = this.ensureRecord(empId, date);
+            if (rec.status === '入' || rec.status === '离') { skipped++; return; }
+            rec.status = status; cell.innerHTML = targetState.icon; affectedRows.set(empId, cell.closest('tr')); 
+        });
+        affectedRows.forEach((tr, empId) => this.updateRowStatsLocally(empId, tr));
+        this.scheduleSave(); this.recalcGlobalStats(); this.hideQuickAction(); 
+        this.showToast(skipped > 0 ? `批量设为${status} (跳过 ${skipped} 个保护状态)` : `批量设为${status}`);
+    }
+
+    toggleSingleCell(cell) {
+        if (this.isReadOnly) return;
+        const { empId, date } = cell.dataset; const rec = this.ensureRecord(empId, date);
+        if (rec.status === '入' || rec.status === '离') return this.showToast('🔒 入职/离职状态受保护，请通过右键菜单修改', 'warning');
+        this.saveHistory();
+        if (rec.status === '出勤') rec.status = '休息'; else if (rec.status === '休息') rec.status = '半天'; else rec.status = '出勤'; 
+        cell.innerHTML = STATUS_MAP[rec.status].icon;
+        this.updateRowStatsLocally(empId, cell.closest('tr'));
+        this.recalcGlobalStats();
+        this.scheduleSave();
+    }
+
+    async flushPendingSave() {
+        this.debouncedSaveAndRender.cancel();
+        if (this.activeSavePromise) {
+            await this.activeSavePromise;
+        }
+        if (this.hasPendingSave && !this.isReadOnly) {
+            await this._saveData();
+        }
+    }
+
+    async loadData() {
+        const targetMonth = this.state.yearMonth;
+        const seq = ++this.loadSeq;
+        try {
+            this.cloudVersion = null;
+            this.updateSyncStatus('🟡 正在拉取当月数据...', 'var(--warning)');
+            const { ok, status, data: cloudData } = await this.requestJSON(`${this.API_URL}?month=${encodeURIComponent(targetMonth)}`);
+            if (seq !== this.loadSeq || status === 401) return;
+            if (!ok || !cloudData) throw new Error(`HTTP ${status}`);
+
+            if (cloudData.isEmpty) {
+                this.updateSyncStatus('🟡 正在查询上月花名册...', 'var(--warning)');
+                this.state.employees = []; this.state.departments = ['默认部门']; this.state.records = {}; this.state.currentFilterDept = '全部';
+                let [y, m] = targetMonth.split('-').map(Number);
+                if (--m < 1) { m = 12; y--; }
+                const prevMonthStr = `${y}-${String(m).padStart(2, '0')}`;
+                try {
+                    const prev = await this.requestJSON(`${this.API_URL}?month=${encodeURIComponent(prevMonthStr)}`);
+                    if (seq !== this.loadSeq) return;
+                    if (prev.ok && prev.data?.state && Array.isArray(prev.data.state.employees)) {
+                        const monthStartStr = `${targetMonth}-01`;
+                        this.state.employees = prev.data.state.employees.filter(emp => !(emp.leaveDate && emp.leaveDate < monthStartStr));
+                        this.state.departments = prev.data.state.departments?.length ? prev.data.state.departments : ['默认部门'];
+                    }
+                } catch {}
+                this.updateSyncStatus('🟢 新月份（待排班，修改后自动保存）');
+            } else if (cloudData.state) {
+                const loaded = cloudData.state;
+                this.state = {
+                    ...this.state,
+                    yearMonth: targetMonth,
+                    currentFilterDept: typeof loaded.currentFilterDept === 'string' ? loaded.currentFilterDept : '全部',
+                    departments: Array.isArray(loaded.departments) && loaded.departments.length > 0 ? loaded.departments : ['默认部门'],
+                    employees: Array.isArray(loaded.employees) ? loaded.employees : [],
+                    records: loaded.records && typeof loaded.records === 'object' && !Array.isArray(loaded.records) ? loaded.records : {},
+                };
+                if (this.state.currentFilterDept !== '全部' && !this.state.departments.includes(this.state.currentFilterDept)) {
+                    this.state.currentFilterDept = '全部';
+                }
+                this.cloudVersion = cloudData._version || null;
+                this.updateSyncStatus('🟢 云端同步完成');
+            }
+        } catch (e) {
+            if (seq !== this.loadSeq) return;
+            console.error('云端加载失败', e);
+            this.state.employees = []; this.state.departments = ['默认部门']; this.state.records = {}; this.cloudVersion = null;
+            this.updateSyncStatus('🔴 加载失败，请检查网络', 'var(--danger)');
+            try {
+                const parsedState = JSON.parse(localStorage.getItem(this.getBackupKey(targetMonth)) || 'null');
+                if (parsedState?.yearMonth === targetMonth) {
+                    this.state = { ...this.state, ...parsedState };
+                    this.updateSyncStatus('🔴 离线模式 (使用本月本地缓存)', 'var(--danger)');
+                }
+            } catch {}
+        }
+    }
+
+    async _saveData() {
+        if (this.isReadOnly) return;
+        if (this.isSaving) { this.saveQueued = true; return this.activeSavePromise; }
+        this.isSaving = true;
+        this.hasPendingSave = false;
+        const targetMonth = this.state.yearMonth;
+        const stateSnapshot = {
+            yearMonth: targetMonth,
+            currentFilterDept: this.state.currentFilterDept,
+            departments: this.state.departments,
+            employees: this.state.employees,
+            records: this.state.records
+        };
+        const versionSnapshot = this.cloudVersion;
+
+        this.activeSavePromise = (async () => {
+            try {
+                this.updateSyncStatus('🟡 正在同步至云端...', 'var(--warning)');
+                const { ok, status, data: result } = await this.requestJSON(`${this.API_URL}?month=${encodeURIComponent(targetMonth)}`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ state: stateSnapshot, _version: versionSnapshot })
+                });
+                if (status === 401) return;
+                if (status === 403) {
+                    this.updateSyncStatus('🔴 无编辑权限', 'var(--danger)');
+                    this.showToast('❌ 保存失败：当前身份非管理员！', 'danger');
+                    return;
+                }
+                if (status === 409) {
+                    this.updateSyncStatus('🔴 冲突：请刷新', 'var(--danger)');
+                    if (this.state.yearMonth === targetMonth && await this.showConfirmDialog({
+                        title: '⚠️ 云端数据冲突',
+                        message: '检测到云端数据已被其他管理员更新。是否加载云端最新数据？（本地未保存的修改可能会被放弃）',
+                        confirmText: '加载最新数据'
+                    })) {
+                        await this.loadData(); this.performDataHealthCheck(); this.renderAll();
+                    }
+                    return;
+                }
+                if (ok && result) {
+                    if (this.state.yearMonth === targetMonth) {
+                        this.cloudVersion = result._version;
+                        this.updateSyncStatus('🟢 数据已安全存入云端');
+                    }
+                    try { localStorage.setItem(this.getBackupKey(targetMonth), JSON.stringify(stateSnapshot)); } catch {}
+                } else {
+                    this.hasPendingSave = true;
+                    this.updateSyncStatus('🔴 保存失败，请重试', 'var(--danger)');
+                }
+            } catch {
+                this.hasPendingSave = true;
+                this.updateSyncStatus('🔴 网络异常（已暂存本地）', 'var(--danger)');
+                try { localStorage.setItem(this.getBackupKey(targetMonth), JSON.stringify(stateSnapshot)); } catch {}
+            } finally {
+                this.isSaving = false; this.activeSavePromise = null;
+                if (this.saveQueued) { this.saveQueued = false; await this._saveData(); }
+            }
+        })();
+        return this.activeSavePromise;
+    }
+
+    initDate() {
+        if (!this.state.yearMonth) this.state.yearMonth = this.formatDate(new Date(), 'month');
+        this.updateDate();
+    }
+
+    updateDate() {
+        const [year, month] = this.state.yearMonth.split('-').map(Number);
+        const daysCount = new Date(year, month, 0).getDate();
+        const weekMap = ['日', '一', '二', '三', '四', '五', '六'];
+        let currentDayOfWeek = new Date(year, month - 1, 1).getDay();
+        this.state.cachedDays = Array.from({ length: daysCount }, (_, i) => {
+            const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(i+1).padStart(2, '0')}`;
+            const w = currentDayOfWeek; currentDayOfWeek = (currentDayOfWeek + 1) % 7;
+            return { day: i + 1, week: weekMap[w], fullDate: dateStr, isWeekend: w === 0 || w === 6, isHoliday: this.CONFIG.HOLIDAYS.has(dateStr) };
+        });
+    }
+
+    // 纯只读查询（不在渲染/导出/统计阶段污染 state.records）
+    getRecordView(empId, dateStr) {
+        const key = `${empId}_${dateStr}`;
+        if (this.state.records[key]) {
+            return this.state.records[key];
+        }
+        return { status: this.CONFIG.HOLIDAYS.has(dateStr) ? '休息' : '出勤', note: '' };
+    }
+
+    // 仅在发生写入操作时创建持久化记录
+    ensureRecord(empId, dateStr) {
+        const key = `${empId}_${dateStr}`;
+        if (!this.state.records[key]) {
+            this.state.records[key] = { status: this.CONFIG.HOLIDAYS.has(dateStr) ? '休息' : '出勤', note: '' };
+        }
+        return this.state.records[key];
+    }
+
+    getFilteredEmps() { 
+        // 自动归类和排序：根据部门在部门数组中的索引值排序，再按姓名关键词过滤
+        const q = (this.ui?.searchQuery || '').toLowerCase();
+        let emps = this.state.employees.filter(e => {
+            const matchDept = this.state.currentFilterDept === '全部' || e.department === this.state.currentFilterDept;
+            const matchSearch = !q || e.name.toLowerCase().includes(q) || (e.department || '').toLowerCase().includes(q);
+            return matchDept && matchSearch;
+        }); 
+        return emps.sort((a, b) => {
+            const idxA = this.state.departments.indexOf(a.department);
+            const idxB = this.state.departments.indexOf(b.department);
+            if (idxA !== idxB) return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+            return a.name.localeCompare(b.name, 'zh');
+        });
+    }
+
+    calcEmpStats(emp, days = this.state.cachedDays, dailyAtt = null, dailyRst = null) {
+        let att = 0, rst = 0, halfCount = 0, validDays = 0;
+        days.forEach((d, dayIdx) => {
+            if (!this.isDateValidForEmp(emp, d.fullDate)) return;
+            validDays++;
+            const rec = this.getRecordView(emp.id, d.fullDate);
+            const st = STATUS_MAP[rec.status] || STATUS_MAP['出勤'];
+            if (rec.status === '半天') halfCount++;
+            att += st.att; rst += st.rst;
+            if (dailyAtt) dailyAtt[dayIdx] += st.att;
+            if (dailyRst) dailyRst[dayIdx] += st.rst;
+        });
+        return { att, rst, halfCount, validDays };
+    }
+
+    forEachEditableDay(emps, fn) {
+        let skipped = 0;
+        emps.forEach(emp => {
+            this.state.cachedDays.forEach(d => {
+                if (!this.isDateValidForEmp(emp, d.fullDate)) return;
+                const rec = this.ensureRecord(emp.id, d.fullDate);
+                if (rec.status === '入' || rec.status === '离') { skipped++; return; }
+                fn(emp, d, rec);
+            });
+        });
+        return skipped;
+    }
+
+    updateTitleDisplay() {
+        const currentYearStr = this.state.yearMonth.replace('-', '年');
+        const scopeLabel = this.state.currentFilterDept === '全部' ? '' : `（${this.state.currentFilterDept}）`;
+        this.DOM.mainTableTitle.innerText = this.ui.activeView === 'schedule'
+            ? `${currentYearStr}月 排班明细${scopeLabel}`
+            : `${currentYearStr}月 个人考勤汇总${scopeLabel}`;
+    }
+
+    renderAll() {
+        const currentYearStr = this.state.yearMonth.replace('-', '年');
+        const todayISO = this.formatDate(new Date(), 'iso');
+        this.DOM.currentMonthDisplay.innerText = `${currentYearStr}月`;
+        this.updateTitleDisplay();
+        if (this.DOM.kpiScopeLabel) this.DOM.kpiScopeLabel.innerText = this.state.currentFilterDept;
+        this.updateUndoBadge();
+
+        this.DOM.deptTabs.innerHTML = `<div class="tab ${this.state.currentFilterDept === '全部' ? 'active' : ''}" data-action="filterDept" data-dept="全部" style="${this.state.currentFilterDept === '全部' ? 'background:#1E293B;color:#fff;' : ''}">全局视图</div>` +
+            this.state.departments.map(d => {
+                const isActive = this.state.currentFilterDept === d;
+                const style = isActive ? `${this.getDeptColorStyle(d)}border-color: currentColor;` : '';
+                return `<div class="tab ${isActive ? 'active' : ''}" data-action="filterDept" data-dept="${escapeHTML(d)}" style="${style}">${escapeHTML(d)}</div>`;
+            }).join('');
+
+        const emps = this.getFilteredEmps(), days = this.state.cachedDays;
+        this.DOM.mainThead.innerHTML = `
+            <tr><th rowspan="2" class="col-idx">NO.</th><th rowspan="2" class="col-name">姓名</th><th rowspan="2" class="col-dept">部门</th>${days.map(d => `<th class="col-day ${d.isHoliday ? 'bg-holiday' : (d.isWeekend ? 'bg-weekend' : '')} ${d.fullDate === todayISO ? 'is-today' : ''}" data-date="${d.fullDate}">${d.day}</th>`).join('')}<th rowspan="2" class="col-stat">出勤</th><th rowspan="2" class="col-stat">休息</th></tr>
+            <tr>${days.map(d => `<th class="col-day ${d.isHoliday ? 'bg-holiday' : (d.isWeekend ? 'bg-weekend' : '')} ${d.fullDate === todayISO ? 'is-today' : ''}" data-date="${d.fullDate}">${d.week}</th>`).join('')}</tr>`;
+
+        if (emps.length === 0) {
+            const emptyHint = this.ui.searchQuery ? `未找到匹配 "${escapeHTML(this.ui.searchQuery)}" 的员工` : '暂无员工数据';
+            this.DOM.mainTbody.innerHTML = `<tr><td colspan="${days.length + 5}" style="padding:72px 20px; color:var(--text-muted); text-align:center;">${emptyHint}</td></tr>`;
+            this.recalcGlobalStats(); return;
+        }
+
+        const disabledAttr = this.isReadOnly ? 'disabled style="pointer-events:none;"' : '';
+        this.DOM.mainTbody.innerHTML = emps.map((emp, i) => {
+            let att = 0, rst = 0;
+            const cellsHTML = days.map(d => {
+                const todayCls = d.fullDate === todayISO ? ' is-today' : '';
+                if (!this.isDateValidForEmp(emp, d.fullDate)) return `<td class="col-day cell-disabled${todayCls}" data-date="${d.fullDate}">/</td>`;
+                const rec = this.getRecordView(emp.id, d.fullDate);
+                const st = STATUS_MAP[rec.status] || STATUS_MAP['出勤'];
+                att += st.att; rst += st.rst;
+                return `<td class="col-day cell-status${todayCls} ${rec.note ? 'has-note' : ''}" title="${escapeHTML(rec.note)}" data-emp-id="${emp.id}" data-date="${d.fullDate}">${st.icon}</td>`;
+            }).join('');
+            return `<tr>
+                <td class="col-idx">${i + 1}</td>
+                <td class="col-name"><input class="name-input input-seamless" value="${escapeHTML(emp.name)}" data-emp-id="${emp.id}" ${disabledAttr}></td>
+                <td class="col-dept"><select class="dept-select input-seamless dept-pill-select" data-emp-id="${emp.id}" style="${this.getDeptColorStyle(emp.department)}" ${disabledAttr}>${this.deptOptionsHTML(emp.department)}</select></td>
+                ${cellsHTML}
+                <td class="col-stat stat-attend" style="color:var(--success);">${att}</td>
+                <td class="col-stat stat-rest" style="color:var(--text-muted);">${rst}</td>
+            </tr>`;
+        }).join('');
+        this.recalcGlobalStats();
+    }
+
+    updateRowStatsLocally(empId, tr) {
+        const emp = this.state.employees.find(e => e.id === empId);
+        if (!emp) return;
+        const { att, rst } = this.calcEmpStats(emp);
+        tr.querySelector('.stat-attend').innerText = att;
+        tr.querySelector('.stat-rest').innerText = rst;
+    }
+
+    recalcGlobalStats() {
+        const emps = this.getFilteredEmps(), days = this.state.cachedDays, todayISO = this.formatDate(new Date(), 'iso');
+        let globalAtt = 0, globalRst = 0, globalValidDays = 0;
+        const dailyAtt = new Array(days.length).fill(0), dailyRst = new Array(days.length).fill(0);
+
+        if (emps.length === 0) {
+            this.DOM.summaryTbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:48px; color:var(--text-muted);">暂无可汇总的员工数据</td></tr>`;
+        } else {
+            this.DOM.summaryTbody.innerHTML = emps.map((emp, idx) => {
+                const { att, rst, halfCount, validDays } = this.calcEmpStats(emp, days, dailyAtt, dailyRst);
+                globalAtt += att; globalRst += rst; globalValidDays += validDays;
+                const rate = validDays === 0 ? 0 : (att / validDays) * 100;
+                const lifecycle = [emp.joinDate ? `入 ${emp.joinDate}` : '', emp.leaveDate ? `离 ${emp.leaveDate}` : ''].filter(Boolean).join(' / ') || '在职全月';
+                return `<tr>
+                    <td>${idx + 1}</td>
+                    <td style="font-weight:700;">${escapeHTML(emp.name)}</td>
+                    <td><span style="${this.getDeptColorStyle(emp.department)} padding:3px 9px; border-radius:999px; font-size:12px;">${escapeHTML(emp.department)}</span></td>
+                    <td style="color:var(--text-muted); font-size:12px;">${escapeHTML(lifecycle)}</td>
+                    <td style="color:var(--success); font-weight:700;">${att}</td>
+                    <td>${rst}</td><td>${halfCount}</td>
+                    <td><div class="rate-bar-wrap"><div class="rate-bar"><div class="rate-bar-fill" style="width:${Math.min(100, rate).toFixed(0)}%;"></div></div><span style="font-weight:700; font-size:12px;">${rate.toFixed(1)}%</span></div></td>
+                </tr>`;
+            }).join('');
+        }
+
+        if (this.DOM.mainTfoot) {
+            this.DOM.mainTfoot.innerHTML = emps.length === 0 ? '' : `<tr>
+                <td class="col-idx">∑</td><td class="col-name">日合计</td><td class="col-dept" style="font-size:11px; color:var(--text-muted);">出勤 / 休息</td>
+                ${days.map((d, idx) => {
+                    const a = dailyAtt[idx], r = dailyRst[idx];
+                    const highRestCls = r >= Math.max(2, Math.ceil(emps.length * 0.25)) ? ' high-rest' : '';
+                    return `<td class="col-day${d.fullDate === todayISO ? ' is-today' : ''}" title="${d.fullDate} 出勤 ${a} 人 / 休息 ${r} 人"><span class="foot-att">${a}</span><span class="foot-rst${highRestCls}">${r}</span></td>`;
+                }).join('')}
+                <td class="col-stat" style="color:var(--success);">${globalAtt}</td>
+                <td class="col-stat" style="color:var(--text-muted);">${globalRst}</td>
+            </tr>`;
+        }
+
+        this.DOM.sumTotalEmp.innerText = emps.length;
+        this.DOM.sumTotalAttend.innerText = globalAtt;
+        if (this.DOM.sumTotalRest) this.DOM.sumTotalRest.innerText = globalRst;
+        this.DOM.sumAttendRate.innerText = globalValidDays === 0 ? '0%' : `${((globalAtt / globalValidDays) * 100).toFixed(1)}%`;
+    }
+
+    filterDept(e, el) { this.state.currentFilterDept = el.dataset.dept; this.renderAll(); }
+
+    async switchToMonth(targetMonth) {
+        if (!targetMonth || targetMonth === this.state.yearMonth) return;
+        await this.flushPendingSave();
+        this.historyStack = [];
+        this.hasUnexportedChanges = false;
+        this.updateUndoBadge();
+        this.clearDragSelection();
+        this.hideQuickAction();
+        this.closeContextMenu();
+        this.state.yearMonth = targetMonth;
+        this.updateDate();
+        await this.loadData();
+        this.performDataHealthCheck();
+        this.renderAll();
+    }
+    
+    async shiftMonth(delta) {
+        let [y, m] = this.state.yearMonth.split('-').map(Number);
+        m += delta; if (m > 12) { m = 1; y++; } else if (m < 1) { m = 12; y--; }
+        const targetMonth = `${y}-${String(m).padStart(2, '0')}`;
+        await this.switchToMonth(targetMonth);
+    }
+    prevMonth() { this.shiftMonth(-1); } nextMonth() { this.shiftMonth(1); }
+
+    handleInputChanges(e) {
+        if (this.isReadOnly || this.isComposing) return;
+        if (e.target.classList.contains('name-input')) {
+            const emp = this.state.employees.find(x => x.id === e.target.dataset.empId);
+            const trimmed = e.target.value.trim();
+            if (emp && trimmed !== '' && emp.name !== trimmed) {
+                if (this.pendingNameEdit && this.pendingNameEdit.empId === emp.id && !this.pendingNameEdit.savedHistory) {
+                    this.saveHistory();
+                    this.pendingNameEdit.savedHistory = true;
+                }
+                emp.name = trimmed;
+                this.scheduleSave();
+            }
+        }
+    }
+    handleSelectChanges(e) {
+        if (this.isReadOnly) return;
+        if (e.target.classList.contains('name-input')) {
+            const emp = this.state.employees.find(x => x.id === e.target.dataset.empId);
+            if (emp && e.target.value.trim() === '') {
+                e.target.value = emp.name;
+                this.showToast('姓名不可为空', 'warning');
+            }
+            this.pendingNameEdit = null;
+        }
+        if (e.target.classList.contains('dept-select')) {
+            this.saveHistory(); const emp = this.state.employees.find(x => x.id === e.target.dataset.empId);
+            if (emp) { emp.department = e.target.value; this.renderAll(); this.scheduleSave(); }
+        }
+    }
+
+    openSmartScheduleModal() {
+        const emps = this.getFilteredEmps();
+        if (emps.length === 0) return this.showToast('当前列表没有可排班的员工', 'warning');
+        const scope = this.state.currentFilterDept === '全部' ? '全局' : `【${this.state.currentFilterDept}】`;
+        const searchHint = this.ui.searchQuery ? `（含搜索条件 "${this.ui.searchQuery}"）` : '';
+        $id('smartScheduleScopeDesc').textContent = `当前作用范围：${scope}${searchHint}，共 ${emps.length} 名员工。系统将自动错峰分配休息日，并跳过法定节假日与受保护的入/离职日期。`;
+        this.toggleModal('smartScheduleModal', true);
+    }
+
+    submitSmartSchedule() {
+        if (this.isReadOnly) return;
+        const rawDays = Number($id('smartRestDays').value);
+        const restDays = Number.isFinite(rawDays) ? Math.max(0, Math.min(15, Math.floor(rawDays))) : 2;
+        this.toggleModal('smartScheduleModal', false);
+        this.smartSchedule(restDays);
+    }
+
+    smartSchedule(restDaysPerEmp = 2) {
+        const emps = this.getFilteredEmps();
+        if (emps.length === 0) return;
+        this.saveHistory();
+        const totalDays = this.state.cachedDays.length;
+        this.forEachEditableDay(emps, (_emp, d, rec) => {
+            const isHol = this.CONFIG.HOLIDAYS.has(d.fullDate);
+            rec.status = isHol ? '休息' : '出勤';
+            rec.note = isHol ? '节假日' : '';
+        });
+        if (restDaysPerEmp > 0) {
+            const deptEmps = {};
+            emps.forEach(e => { (deptEmps[e.department] = deptEmps[e.department] || []).push(e); });
+            Object.values(deptEmps).forEach(members => {
+                const restCountMap = Object.fromEntries(this.state.cachedDays.map(d => [d.fullDate, 0]));
+                const dailyQuota = Math.max(2, Math.ceil((members.length * restDaysPerEmp) / totalDays));
+                members.forEach((emp, eIdx) => {
+                    const validDays = this.state.cachedDays.map((d, i) => ({ d, i })).filter(x => {
+                        if (!this.isDateValidForEmp(emp, x.d.fullDate) || this.CONFIG.HOLIDAYS.has(x.d.fullDate)) return false;
+                        const st = this.getRecordView(emp.id, x.d.fullDate).status;
+                        return st !== '入' && st !== '离';
+                    });
+                    if (validDays.length === 0) return;
+                    const targetCount = Math.min(restDaysPerEmp, validDays.length), assigned = [];
+                    const tryAssign = (gap) => {
+                        for (let k = 0; k < validDays.length; k++) {
+                            const dayItem = validDays[(eIdx * 7 + k) % validDays.length];
+                            if (!assigned.includes(dayItem.i) && restCountMap[dayItem.d.fullDate] < dailyQuota && !assigned.some(idx => Math.abs(dayItem.i - idx) < gap)) {
+                                this.ensureRecord(emp.id, dayItem.d.fullDate).status = '休息';
+                                restCountMap[dayItem.d.fullDate]++;
+                                assigned.push(dayItem.i);
+                                if (assigned.length >= targetCount) return true;
+                            }
+                        }
+                        return false;
+                    };
+                    if (!tryAssign(4)) if (!tryAssign(2)) tryAssign(1);
+                });
+            });
+        }
+        this.renderAll(); this.scheduleSave(); this.showToast(`✨ 已完成智能排班（每人 ${restDaysPerEmp} 天休息）`);
+    }
+
+    async _batchSet(s) {
+        const emps = this.getFilteredEmps();
+        if (emps.length === 0) return this.showToast('当前列表没有可操作的员工', 'warning');
+        const scope = this.state.currentFilterDept === '全部' ? '全员' : `【${this.state.currentFilterDept}】成员`;
+        if (!(await this.showConfirmDialog({
+            title: `批量设为【${s}】`,
+            message: `确定将${scope}（共 ${emps.length} 人）本月有效日期均设为【${s}】吗？受保护的入职/离职状态将被跳过。`,
+            confirmText: '确认应用'
+        }))) return;
+        this.saveHistory();
+        const skipped = this.forEachEditableDay(emps, (_emp, _d, rec) => { rec.status = s; rec.note = ''; });
+        this.renderAll(); this.scheduleSave();
+        this.showToast(skipped > 0 ? `✅ 操作成功 (跳过 ${skipped} 个保护状态)` : '✅ 批量操作成功');
+    }
+    batchSetAttend() { this._batchSet('出勤'); }
+    batchSetWorkdays() {
+        this.saveHistory();
+        this.forEachEditableDay(this.getFilteredEmps(), (_emp, d, rec) => {
+            const isHol = this.CONFIG.HOLIDAYS.has(d.fullDate);
+            rec.status = (d.isWeekend || isHol) ? '休息' : '出勤';
+            rec.note = isHol ? '节假日' : '';
+        });
+        this.renderAll(); this.scheduleSave(); this.showToast('已应用工作日模式');
+    }
+
+    _ctxUpdateLifeCycle(targetStatus) {
+        const emp = this.state.employees.find(e => e.id === this.ctxTarget.empId);
+        if (!emp) return this.closeContextMenu();
+        this.saveHistory();
+        const dateStr = this.ctxTarget.dateStr;
+        if (targetStatus === '入') { if (emp.leaveDate && dateStr > emp.leaveDate) emp.leaveDate = ''; emp.joinDate = dateStr; }
+        else if (targetStatus === '离') { if (emp.joinDate && dateStr < emp.joinDate) emp.joinDate = ''; emp.leaveDate = dateStr; }
+        this.reconcileLifeCycleRecords(emp);
+        this.ensureRecord(emp.id, dateStr).status = targetStatus;
+        this.scheduleSave(); this.renderAll(); this.showToast(`✅ 已设为${targetStatus}职`);
+        this.closeContextMenu();
+    }
+    ctxSetJoin() { this._ctxUpdateLifeCycle('入'); } ctxSetLeave() { this._ctxUpdateLifeCycle('离'); }
+
+    reconcileLifeCycleRecords(emp) {
+        Object.keys(this.state.records).forEach(key => {
+            if (!key.startsWith(emp.id + '_')) return;
+            const dateStr = key.slice(emp.id.length + 1), rec = this.state.records[key];
+            if (!this.isDateValidForEmp(emp, dateStr)) { delete this.state.records[key]; return; }
+            if ((rec.status === '入' && emp.joinDate !== dateStr) || (rec.status === '离' && emp.leaveDate !== dateStr)) rec.status = '出勤';
+        });
+    }
+
+    _ctxBatchUpdate(targetStatus) {
+        const emp = this.state.employees.find(e => e.id === this.ctxTarget.empId);
+        if (!emp) return this.closeContextMenu();
+        this.saveHistory();
+        this.forEachEditableDay([emp], (_e, _d, rec) => { rec.status = targetStatus; });
+        this.renderAll(); this.scheduleSave(); this.closeContextMenu();
+    }
+    ctxBatchAttend() { this._ctxBatchUpdate('出勤'); } ctxBatchRest() { this._ctxBatchUpdate('休息'); }
+
+    exportExcel() {
+        try {
+            const emps = this.getFilteredEmps(), days = this.state.cachedDays;
+            const rows = emps.map((emp, i) => {
+                const { att, rst } = this.calcEmpStats(emp, days);
+                const statuses = days.map(d => this.isDateValidForEmp(emp, d.fullDate)
+                    ? (STATUS_MAP[this.getRecordView(emp.id, d.fullDate).status] || STATUS_MAP['出勤']).text
+                    : '-');
+                return [i + 1, emp.name, emp.department, ...statuses, att, rst];
+            });
+            const ws = XLSX.utils.aoa_to_sheet([['序号', '姓名', '部门', ...days.map(d => `${d.day}日`), '出勤', '休息'], ['', '', '', ...days.map(d => d.week), '', ''], ...rows]);
+            ws['!merges'] = [0, 1, 2, days.length + 3, days.length + 4].map(c => ({ s: { r: 0, c }, e: { r: 1, c } }));
+            const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '明细');
+            const deptTag = this.state.currentFilterDept === '全部' ? '' : `_${this.state.currentFilterDept}`;
+            XLSX.writeFile(wb, `排班明细_${this.state.yearMonth}${deptTag}_${this.formatDate(new Date(), 'zh')}.xlsx`);
+            this.hasUnexportedChanges = false;
+        } catch { this.showToast('导出失败', 'danger'); }
+    }
+
+    exportSummaryExcel() {
+        try {
+            const rows = this.getFilteredEmps().map(emp => {
+                const { att, rst } = this.calcEmpStats(emp);
+                return [emp.name, emp.department, att, rst];
+            });
+            const ws = XLSX.utils.aoa_to_sheet([['员工姓名', '所属部门', '出勤(天)', '休息(天)'], ...rows]);
+            const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '汇总');
+            const [y, m] = this.state.yearMonth.split('-');
+            const deptTag = this.state.currentFilterDept === '全部' ? '' : `_${this.state.currentFilterDept}`;
+            XLSX.writeFile(wb, `考勤汇总_${y}年${m}月份${deptTag}.xlsx`);
+            this.showToast('✅ 汇总表已导出');
+        } catch { this.showToast('导出失败', 'danger'); }
+    }
+
+    onContextMenu(e) {
+        if (this.isReadOnly) return;
+        const cell = e.target.closest('.cell-status'); if (!cell) return; e.preventDefault();
+        this.ctxTarget = { empId: cell.dataset.empId, dateStr: cell.dataset.date, cellElem: cell };
+        const menu = this.DOM.contextMenu; menu.style.display = 'block';
+        const menuWidth = menu.offsetWidth; const menuHeight = menu.offsetHeight;
+        let x = e.clientX; let y = e.clientY;
+        if (x + menuWidth > window.innerWidth) x -= menuWidth; if (y + menuHeight > window.innerHeight) y -= menuHeight;
+        menu.style.left = `${x}px`; menu.style.top = `${y}px`;
+    }
+
+    _ctxSetCellStatus(status) {
+        if (this.isReadOnly) return;
+        const rec = this.ensureRecord(this.ctxTarget.empId, this.ctxTarget.dateStr);
+        if (rec.status === '入' || rec.status === '离') {
+            this.closeContextMenu();
+            return this.showToast('🔒 入职/离职状态受保护，请通过右键生命周期修改', 'warning');
+        }
+        this.saveHistory();
+        rec.status = status;
+        this.ctxTarget.cellElem.innerHTML = STATUS_MAP[status].icon;
+        this.updateRowStatsLocally(this.ctxTarget.empId, this.ctxTarget.cellElem.closest('tr'));
+        this.recalcGlobalStats();
+        this.scheduleSave();
+        this.closeContextMenu();
+    }
+    ctxSetAttend() { this._ctxSetCellStatus('出勤'); }
+    ctxSetRest() { this._ctxSetCellStatus('休息'); }
+    ctxSetHalf() { this._ctxSetCellStatus('半天'); }
+
+    ctxClearNote() {
+        if (this.isReadOnly) return;
+        const rec = this.getRecordView(this.ctxTarget.empId, this.ctxTarget.dateStr);
+        if (!rec.note) {
+            this.closeContextMenu();
+            return this.showToast('该日暂无备注', 'warning');
+        }
+        this.saveHistory();
+        this.ensureRecord(this.ctxTarget.empId, this.ctxTarget.dateStr).note = '';
+        this.ctxTarget.cellElem.classList.remove('has-note');
+        this.ctxTarget.cellElem.title = '';
+        this.scheduleSave();
+        this.closeContextMenu();
+        this.showToast('🧹 已清除单日备注');
+    }
+
+    _ctxMove(delta) {
+        this.saveHistory();
+        const fEmps = this.getFilteredEmps(), fIdx = fEmps.findIndex(e => e.id === this.ctxTarget.empId);
+        const targetIdx = fIdx + delta;
+        if (fIdx !== -1 && targetIdx >= 0 && targetIdx < fEmps.length) {
+            const g1 = this.state.employees.findIndex(e => e.id === fEmps[fIdx].id);
+            const g2 = this.state.employees.findIndex(e => e.id === fEmps[targetIdx].id);
+            [this.state.employees[g1], this.state.employees[g2]] = [this.state.employees[g2], this.state.employees[g1]];
+            this.renderAll(); this.scheduleSave();
+        }
+        this.closeContextMenu();
+    }
+    ctxMoveUp() { this._ctxMove(-1); }
+    ctxMoveDown() { this._ctxMove(1); }
+
+    openReadOnlyNote(empId, dateStr) {
+        const noteEl = $id('noteText');
+        noteEl.value = this.getRecordView(empId, dateStr).note || '';
+        noteEl.disabled = true;
+        this.toggleModal('noteModal', true);
+    }
+
+    ctxAddNote() {
+        const noteEl = $id('noteText');
+        noteEl.disabled = false;
+        noteEl.value = this.getRecordView(this.ctxTarget.empId, this.ctxTarget.dateStr).note || '';
+        this.toggleModal('noteModal', true);
+        this.closeContextMenu();
+    }
+
+    saveNote() {
+        this.saveHistory();
+        const rec = this.ensureRecord(this.ctxTarget.empId, this.ctxTarget.dateStr);
+        rec.note = $id('noteText').value.trim();
+        this.ctxTarget.cellElem.classList.toggle('has-note', !!rec.note);
+        this.ctxTarget.cellElem.title = rec.note;
+        this.toggleModal('noteModal', false);
+        this.scheduleSave();
+    }
+
+    _openEmpForm(emp = null) {
+        $id('empId').value = emp ? emp.id : '';
+        $id('empName').value = emp ? emp.name : '';
+        $id('empDept').innerHTML = this.deptOptionsHTML(emp ? emp.department : this.state.departments[0]);
+        $id('empJoinDate').value = emp?.joinDate || '';
+        $id('empLeaveDate').value = emp?.leaveDate || '';
+        $id('empDeleteBtn').classList.toggle('hidden', !emp);
+        this.toggleModal('empModal', true);
+    }
+
+    openEmpModal() { this._openEmpForm(null); }
+
+    ctxEditEmp() {
+        const emp = this.state.employees.find(e => e.id === this.ctxTarget.empId);
+        this.closeContextMenu();
+        if (emp) this._openEmpForm(emp);
+    }
+
+    saveEmp() {
+        const id = $id('empId').value, name = $id('empName').value.trim();
+        if (!name) return this.showToast('姓名不可为空', 'warning');
+        const department = $id('empDept').value, joinDate = $id('empJoinDate').value, leaveDate = $id('empLeaveDate').value;
+        if (joinDate && leaveDate && joinDate > leaveDate) return this.showToast('入职日期不可晚于离职日期', 'warning');
+        this.saveHistory();
+        if (id) {
+            const emp = this.state.employees.find(e => e.id === id);
+            if (emp) { Object.assign(emp, { name, department, joinDate, leaveDate }); this.reconcileLifeCycleRecords(emp); }
+        } else {
+            this.state.employees.push({ id: this.generateId(), name, department, joinDate, leaveDate });
+        }
+        this.toggleModal('empModal', false); this.renderAll(); this.scheduleSave();
+    }
+
+    async deleteEmp() {
+        const id = $id('empId').value, emp = this.state.employees.find(e => e.id === id);
+        if (!(await this.showConfirmDialog({
+            title: '彻底删除员工',
+            message: `确定彻底删除员工【${emp?.name || ''}】及其在本月的所有考勤记录吗？删除后可通过撤销恢复。`,
+            confirmText: '确认删除', danger: true
+        }))) return;
+        this.saveHistory();
+        this.state.employees = this.state.employees.filter(e => e.id !== id);
+        Object.keys(this.state.records).forEach(k => { if (k.startsWith(id + '_')) delete this.state.records[k]; });
+        this.toggleModal('empModal', false); this.renderAll(); this.scheduleSave();
+        this.showToast('✅ 员工已被彻底删除');
+    }
+
+    async cleanResigned() {
+        const currentMonthStart = `${this.state.yearMonth}-01`;
+        const toRemove = this.state.employees.filter(emp => emp.leaveDate && emp.leaveDate < currentMonthStart);
+        if (toRemove.length === 0) return this.showToast('当前花名册中没有需要清理的历史离职员工', 'warning');
+        if (!(await this.showConfirmDialog({
+            title: '⚠️ 清理历史离职员工',
+            message: `检测到以下 ${toRemove.length} 名员工的离职日期早于本月（${currentMonthStart}），清理后将移除其花名册及本月关联记录：`,
+            previewItems: toRemove.map(emp => ({ label: `${emp.name} (${emp.department})`, meta: `离职: ${emp.leaveDate}` })),
+            confirmText: `确认清理 (${toRemove.length} 人)`, danger: true
+        }))) return;
+
+        const toRemoveIds = new Set(toRemove.map(emp => emp.id));
+        this.saveHistory();
+        this.state.employees = this.state.employees.filter(emp => !toRemoveIds.has(emp.id));
+        Object.keys(this.state.records).forEach(key => { if (toRemoveIds.has(key.slice(0, key.indexOf('_')))) delete this.state.records[key]; });
+        this.renderAll(); this.scheduleSave();
+        this.showToast(`✅ 成功清理了 ${toRemoveIds.size} 名历史残留的离职员工`);
+    }
+
+    openDeptModal() {
+        $id('deptList').innerHTML = this.state.departments.map(d => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px dashed var(--border);">
+                <span>${escapeHTML(d)}</span>
+                <div>
+                    <button class="btn btn-outline btn-ghost btn-sm" style="color:var(--primary);" data-action="editDept" data-targetdept="${escapeHTML(d)}">重命名</button>
+                    ${this.state.departments.length > 1 ? `<button class="btn btn-outline btn-ghost btn-sm" style="color:var(--danger);" data-action="deleteDept" data-targetdept="${escapeHTML(d)}">删除</button>` : ''}
+                </div>
+            </div>`).join('');
+        this.toggleModal('deptModal', true);
+    }
+
+    addDept() {
+        const val = $id('newDeptName').value.trim();
+        if (val && !this.state.departments.includes(val)) {
+            this.saveHistory(); this.state.departments.push(val); $id('newDeptName').value = '';
+            this.openDeptModal(); this.renderAll(); this.scheduleSave();
+        }
+    }
+
+    editDept(e, el) {
+        const oldName = el.dataset.targetdept;
+        $id('renameDeptOld').value = oldName;
+        const input = $id('renameDeptNew');
+        input.value = oldName;
+        this.toggleModal('deptRenameModal', true);
+        setTimeout(() => { input.focus(); input.select(); }, 50);
+    }
+
+    submitDeptRename() {
+        if (this.isReadOnly) return;
+        const oldName = $id('renameDeptOld').value, nextName = $id('renameDeptNew').value.trim();
+        if (!nextName) return this.showToast('部门名称不可为空', 'warning');
+        if (nextName === oldName) return this.toggleModal('deptRenameModal', false);
+        if (this.state.departments.includes(nextName)) return this.showToast('该部门名称已存在', 'warning');
+
+        this.saveHistory();
+        const idx = this.state.departments.indexOf(oldName);
+        if (idx >= 0) this.state.departments[idx] = nextName;
+        this.state.employees.forEach(emp => { if (emp.department === oldName) emp.department = nextName; });
+        if (this.state.currentFilterDept === oldName) this.state.currentFilterDept = nextName;
+        this.toggleModal('deptRenameModal', false); this.openDeptModal(); this.renderAll(); this.scheduleSave();
+        this.showToast(`✅ 已将部门重命名为【${nextName}】`);
+    }
+
+    async deleteDept(e, el) {
+        const d = el.dataset.targetdept;
+        if (this.state.departments.length <= 1) return;
+        if (!(await this.showConfirmDialog({
+            title: `删除部门【${d}】`, message: '删除后，该部门原有员工将自动归入第一个保留部门。是否确认删除？',
+            confirmText: '确认删除', danger: true
+        }))) return;
+        this.saveHistory();
+        this.state.departments = this.state.departments.filter(x => x !== d);
+        const fallback = this.state.departments[0];
+        this.state.employees.forEach(emp => { if (emp.department === d) emp.department = fallback; });
+        if (this.state.currentFilterDept === d) this.state.currentFilterDept = '全部';
+        this.openDeptModal(); this.renderAll(); this.scheduleSave();
+    }
+
+    backupData() {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(this.state)], { type: 'application/json' }));
+        const a = document.createElement('a'); a.href = url; a.download = `考勤数据备份_${this.state.yearMonth}.json`; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.hasUnexportedChanges = false;
+    }
+
+    triggerRestore() { $id('restoreFile').click(); }
+
+    restoreData(e) {
+        if (this.isReadOnly) return;
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = async ev => {
+            try {
+                const data = JSON.parse(ev.target.result);
+                if (!data || typeof data !== 'object' || !Array.isArray(data.employees) || !Array.isArray(data.departments) || !data.departments.length || !data.records || typeof data.records !== 'object' || Array.isArray(data.records)) {
+                    return this.showToast('❌ 备份文件结构无效', 'danger');
+                }
+                if (data.yearMonth && data.yearMonth !== this.state.yearMonth && !(await this.showConfirmDialog({
+                    title: '跨月份备份恢复确认',
+                    message: `备份文件所属月份为【${data.yearMonth}】，与当前月份【${this.state.yearMonth}】不同，是否仍将其数据恢复并覆盖到当前月份【${this.state.yearMonth}】？`,
+                    confirmText: '继续恢复', danger: true
+                }))) return;
+                this.saveHistory();
+                this.state = {
+                    ...this.state, yearMonth: this.state.yearMonth,
+                    departments: data.departments, employees: data.employees, records: data.records,
+                    currentFilterDept: data.departments.includes(this.state.currentFilterDept) ? this.state.currentFilterDept : '全部'
+                };
+                this.performDataHealthCheck(); this.updateDate(); this.renderAll(); this.scheduleSave();
+                this.showToast('✅ 数据恢复并已安全同步云端');
+            } catch { this.showToast('❌ 解析失败', 'danger'); }
+        };
+        r.readAsText(f); e.target.value = '';
+    }
+
+    showToast(msg, type = 'success') {
+        const t = $id('toast');
+        t.textContent = msg;
+        t.style.background = type === 'success' ? '#1E293B' : 'var(--danger)';
+        t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    debounce(fn, wait) {
+        let t = null;
+        const debounced = (...args) => { clearTimeout(t); t = setTimeout(() => { t = null; fn.apply(this, args); }, wait); };
+        debounced.cancel = () => { clearTimeout(t); t = null; };
+        return debounced;
+    }
+}
+
+const app = new AttendanceApp();
+window.onload = () => app.init();
+</script>
+</body>
+</html>
